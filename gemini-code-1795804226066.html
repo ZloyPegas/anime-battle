@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anime Battle</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Rajdhani:wght@500;600;700&display=swap');
+
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+ --bg:#050810;--panel:#0d1420;--panel2:#131e2f;--line:#2d3d55;
+ --common:#a7b2c2;--rare:#50b9ff;--epic:#bd72ff;--legend:#ffd36a;--mythic:#ff4eac;
+ --str:#ff6868;--dur:#ffb45c;--agi:#57e6b5;--int:#62baff;--aura:#d28aff;
+ --gold:#ffd36a;--text:#f4f6fb;--muted:#8a9bb2;
+ --font-display:'Orbitron',Impact,system-ui,sans-serif;
+ --font-body:'Rajdhani','Segoe UI',system-ui,sans-serif;
+}
+html,body{min-height:100%;width:100%;overflow-x:hidden}
+body{
+ font-family:var(--font-body);color:var(--text);min-height:100vh;
+ background:#050810;user-select:none;position:relative;
+ font-weight:500;letter-spacing:.3px;
+}
+body:before{
+ content:"";position:fixed;inset:-30%;pointer-events:none;z-index:-3;
+ background:
+  radial-gradient(circle at 20% 30%,rgba(124,53,255,.35),transparent 42%),
+  radial-gradient(circle at 80% 70%,rgba(255,78,172,.28),transparent 42%),
+  radial-gradient(circle at 50% 50%,rgba(80,185,255,.22),transparent 55%),
+  radial-gradient(circle at 15% 85%,rgba(87,230,181,.15),transparent 45%);
+ filter:blur(90px);animation:aurora 24s ease-in-out infinite;
+}
+@keyframes aurora{
+ 0%,100%{transform:translate(0,0) scale(1)}
+ 25%{transform:translate(4%,-3%) scale(1.08)}
+ 50%{transform:translate(-3%,4%) scale(.96)}
+ 75%{transform:translate(3%,2%) scale(1.05)}
+}
+body:after{
+ content:"";position:fixed;inset:0;pointer-events:none;z-index:-2;
+ background-image:
+  linear-gradient(rgba(120,170,255,.055) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(120,170,255,.055) 1px,transparent 1px);
+ background-size:52px 52px;
+ -webkit-mask-image:radial-gradient(ellipse at 50% 40%,#000 20%,transparent 85%);
+ mask-image:radial-gradient(ellipse at 50% 40%,#000 20%,transparent 85%);
+}
+.vignette{
+ position:fixed;inset:0;pointer-events:none;z-index:-1;
+ background:radial-gradient(ellipse at 50% 35%,transparent 25%,rgba(0,0,0,.82) 92%);
+}
+
+button,input{font:inherit}
+button{cursor:pointer}
+::selection{background:var(--gold);color:#000}
+
+/* ==== MENU ==== */
+#menu{
+ position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+ padding:28px 20px;text-align:center;overflow-y:auto;
+ background:radial-gradient(ellipse at 50% 40%,rgba(5,9,16,.78),rgba(3,6,12,.98));
+ backdrop-filter:blur(10px);
+}
+#menu.hidden{display:none!important}
+#menu .hero{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:10px}
+#menu h1{
+ font-family:var(--font-display);
+ font-size:clamp(40px,7vw,88px);font-weight:900;letter-spacing:2px;line-height:.92;
+ background:linear-gradient(110deg,#fff 5%,#8fe7ff 25%,#bd78ff 55%,#ffb6db 80%,#ffe28a 100%);
+ background-size:200% auto;
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+ animation:titleFlow 8s ease-in-out infinite;
+ filter:drop-shadow(0 10px 50px rgba(120,90,255,.65));
+ text-transform:uppercase;
+}
+@keyframes titleFlow{0%,100%{background-position:0% center}50%{background-position:100% center}}
+#menu .sub{
+ font-family:var(--font-display);
+ color:#8fe7ff;font-weight:900;letter-spacing:6px;font-size:12px;
+ text-shadow:0 0 24px rgba(143,231,255,.6);
+ text-transform:uppercase;
+}
+#menu .desc{color:#c3ccda;font-size:14px;letter-spacing:.5px;max-width:640px;line-height:1.7;font-weight:500}
+#menu .rules{
+ position:relative;padding:15px 22px;border:1px solid rgba(255,211,106,.4);
+ border-radius:14px;background:linear-gradient(135deg,rgba(255,211,106,.09),rgba(255,78,172,.05));
+ max-width:680px;font-size:13px;color:#e5e8ef;line-height:1.7;text-align:left;
+ box-shadow:0 0 40px rgba(255,211,106,.12),inset 0 1px 0 rgba(255,255,255,.08);
+}
+#menu .rules strong{color:var(--gold);font-weight:700}
+#menu .rules .rule-row{display:flex;gap:10px;align-items:flex-start;margin-top:5px}
+#menu .rules .rule-row:first-child{margin-top:0}
+#menu .rules .ico{font-size:16px;line-height:1.5;flex-shrink:0}
+
+.nick-box{
+ display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;max-width:340px;
+}
+.nick-box label{
+ font-family:var(--font-display);font-size:10px;letter-spacing:3px;color:var(--gold);font-weight:900;
+}
+.nick-input{
+ width:100%;padding:12px 16px;border-radius:11px;
+ border:1px solid rgba(143,231,255,.38);
+ background:rgba(10,17,28,.9);color:#fff;text-align:center;
+ font-family:var(--font-display);font-size:14px;font-weight:700;letter-spacing:1.5px;
+ box-shadow:0 6px 24px rgba(0,0,0,.35);transition:.25s;
+}
+.nick-input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 24px rgba(255,211,106,.28)}
+
+.mode-label{
+ font-family:var(--font-display);font-size:11px;letter-spacing:4px;color:var(--muted);
+ font-weight:900;text-transform:uppercase;margin-top:2px;
+}
+.mode-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;max-width:900px;width:100%}
+@media(max-width:860px){.mode-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.mode-grid{grid-template-columns:1fr}}
+.mode-btn{
+ padding:18px 14px;border:1px solid rgba(120,170,255,.28);border-radius:14px;
+ background:linear-gradient(160deg,rgba(20,30,50,.9),rgba(10,17,28,.85));
+ color:#e5e8ef;text-align:center;
+ transition:.25s cubic-bezier(.16,1,.3,1);
+ font-family:var(--font-display);
+ box-shadow:0 8px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05);
+}
+.mode-btn:hover{
+ transform:translateY(-4px) scale(1.02);
+ border-color:rgba(255,211,106,.6);
+ box-shadow:0 14px 45px rgba(255,211,106,.28),inset 0 1px 0 rgba(255,255,255,.1);
+ background:linear-gradient(160deg,rgba(30,45,70,.95),rgba(15,25,42,.9));
+}
+.mode-btn.online-btn{border-color:rgba(87,230,181,.45)}
+.mode-btn.online-btn:hover{border-color:var(--agi);box-shadow:0 14px 45px rgba(87,230,181,.28)}
+.mode-btn .mode-ico{
+ font-size:34px;display:block;margin-bottom:8px;
+ filter:drop-shadow(0 4px 14px rgba(255,211,106,.45));
+ transition:.25s;
+}
+.mode-btn:hover .mode-ico{transform:scale(1.15) rotate(-4deg)}
+.mode-btn .mode-name{
+ font-size:14px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;
+ margin-bottom:5px;background:linear-gradient(110deg,#fff,#ffe28a);
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.mode-btn .mode-desc{
+ font-family:var(--font-body);font-size:12px;color:var(--muted);
+ letter-spacing:.5px;font-weight:600;line-height:1.3;
+}
+
+/* ==== ONLINE LOBBY MODAL ==== */
+#online-modal{
+ position:fixed;inset:0;z-index:350;display:none;
+ align-items:center;justify-content:center;padding:20px;
+ background:rgba(3,6,12,.88);backdrop-filter:blur(14px);
+}
+#online-modal.show{display:flex}
+.lobby-card{
+ width:min(480px,100%);padding:26px;border-radius:20px;
+ background:linear-gradient(160deg,#101a2b,#080e18);
+ border:1px solid rgba(87,230,181,.4);
+ box-shadow:0 24px 80px rgba(0,0,0,.75);
+ display:flex;flex-direction:column;gap:16px;text-align:center;
+}
+.lobby-card h2{
+ font-family:var(--font-display);font-size:20px;letter-spacing:2px;color:var(--agi);
+}
+.code-box{
+ padding:14px;border-radius:12px;background:rgba(5,9,16,.85);
+ border:1px dashed rgba(255,211,106,.5);
+ display:flex;flex-direction:column;align-items:center;gap:8px;
+}
+.room-code{
+ font-family:var(--font-display);font-size:32px;font-weight:900;
+ letter-spacing:8px;color:var(--gold);
+}
+.join-row{display:flex;gap:10px}
+.code-input{
+ flex:1;padding:12px 14px;border-radius:10px;
+ border:1px solid rgba(120,170,255,.35);background:rgba(5,9,16,.9);
+ color:#fff;font-family:var(--font-display);font-size:18px;
+ letter-spacing:5px;text-transform:uppercase;text-align:center;
+}
+.code-input:focus{outline:none;border-color:var(--agi)}
+.btn-action{
+ padding:12px 18px;border-radius:10px;border:0;
+ font-family:var(--font-display);font-size:12px;font-weight:900;
+ letter-spacing:1.5px;text-transform:uppercase;
+ background:linear-gradient(110deg,#57e6b5,#8fe7ff);color:#061018;
+}
+.btn-secondary{
+ padding:11px 16px;border-radius:10px;
+ border:1px solid rgba(120,170,255,.3);background:rgba(20,30,45,.8);
+ color:#c3ccda;font-family:var(--font-display);font-size:11px;font-weight:900;
+ letter-spacing:1.5px;text-transform:uppercase;
+}
+.lobby-status{font-size:14px;color:var(--muted);min-height:20px}
+
+/* ==== GAME ==== */
+#game{
+ display:none;flex-direction:column;min-height:100vh;
+ padding:16px clamp(12px,3vw,42px) 28px;gap:16px;max-width:1600px;margin:auto;
+ position:relative;
+}
+
+.topbar{
+ display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;
+ padding:12px 18px;border-radius:14px;
+ background:linear-gradient(110deg,rgba(10,17,28,.85),rgba(15,25,42,.7));
+ border:1px solid rgba(120,170,255,.16);
+ box-shadow:0 8px 30px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.04);
+ backdrop-filter:blur(6px);
+}
+.topbar-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.btn-top-menu{
+ padding:8px 14px;border-radius:9px;
+ border:1px solid rgba(180,205,255,.3);
+ background:rgba(20,30,45,.85);color:#c3ccda;
+ font-family:var(--font-display);font-size:10px;font-weight:900;
+ letter-spacing:1.5px;text-transform:uppercase;transition:.2s;
+}
+.btn-top-menu:hover{border-color:rgba(255,211,106,.6);color:var(--gold);transform:translateY(-1px)}
+.topbar .title{
+ font-family:var(--font-display);font-size:12px;font-weight:900;
+ letter-spacing:4px;color:#c2d1e5;text-transform:uppercase;
+}
+.topbar .title::before{
+ content:"";display:inline-block;width:8px;height:8px;border-radius:50%;
+ background:var(--agi);margin-right:10px;vertical-align:middle;
+ box-shadow:0 0 12px var(--agi);animation:dotPulse 1.8s ease-in-out infinite;
+}
+@keyframes dotPulse{0%,100%{opacity:.6;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
+.round-wrap{display:flex;align-items:center;gap:12px}
+.round-wrap .label{font-size:11px;letter-spacing:3px;color:var(--muted);font-weight:700;text-transform:uppercase}
+.progress-dots{display:flex;gap:6px;align-items:center}
+.dot{
+ width:10px;height:10px;border-radius:50%;
+ background:rgba(255,255,255,.1);
+ border:1px solid rgba(255,255,255,.15);
+ transition:.35s cubic-bezier(.16,1,.3,1);
+}
+.dot.done{background:var(--agi);border-color:var(--agi);box-shadow:0 0 10px var(--agi)}
+.dot.active{
+ background:var(--gold);border-color:var(--gold);
+ box-shadow:0 0 16px var(--gold),0 0 4px #fff inset;
+ transform:scale(1.35);
+}
+.topbar .phase{
+ padding:9px 18px;border-radius:10px;font-family:var(--font-display);
+ font-weight:900;font-size:11px;letter-spacing:2px;text-transform:uppercase;
+ background:rgba(87,230,181,.12);border:1px solid rgba(87,230,181,.55);color:var(--agi);
+ box-shadow:0 0 20px rgba(87,230,181,.2);
+ transition:.3s;
+}
+.topbar .phase.enemy{background:rgba(255,78,172,.12);border-color:rgba(255,78,172,.6);color:var(--mythic);box-shadow:0 0 20px rgba(255,78,172,.22)}
+.topbar .phase.battle{background:rgba(255,211,106,.13);border-color:rgba(255,211,106,.65);color:var(--gold);box-shadow:0 0 20px rgba(255,211,106,.28);animation:phasePulse 1.2s ease-in-out infinite}
+@keyframes phasePulse{
+ 0%,100%{transform:scale(1);box-shadow:0 0 20px rgba(255,211,106,.28)}
+ 50%{transform:scale(1.05);box-shadow:0 0 32px rgba(255,211,106,.55)}
+}
+
+#pool-area{
+ position:relative;display:grid;grid-template-columns:minmax(0,1fr) 160px minmax(0,1fr);
+ align-items:center;gap:clamp(10px,2vw,30px);
+ min-height:520px;padding:32px clamp(12px,3vw,42px) 26px;border-radius:24px;overflow:hidden;
+ background:
+  radial-gradient(ellipse at 50% 100%,rgba(255,159,68,.14),transparent 55%),
+  radial-gradient(ellipse at 50% 0%,rgba(120,80,255,.12),transparent 45%),
+  linear-gradient(160deg,rgba(10,17,28,.9),rgba(8,14,24,.75));
+ border:1px solid rgba(120,170,255,.2);
+ box-shadow:0 30px 90px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06),inset 0 0 120px rgba(90,140,255,.05);
+}
+@media(max-width:860px){
+ #pool-area{grid-template-columns:1fr;min-height:auto;padding-top:54px}
+ #pool-area::after{display:none}
+}
+#pool-area::before{
+ content:"";position:absolute;inset:-2px;pointer-events:none;border-radius:24px;
+ background:conic-gradient(from 0deg at 50% 50%,transparent 0deg,rgba(255,211,106,.3) 45deg,transparent 90deg,transparent 270deg,rgba(189,114,255,.3) 315deg,transparent 360deg);
+ -webkit-mask:radial-gradient(ellipse at center,transparent 30%,#000 70%);
+ mask:radial-gradient(ellipse at center,transparent 30%,#000 70%);
+ animation:borderSpin 20s linear infinite;opacity:.55;
+}
+@keyframes borderSpin{to{transform:rotate(360deg)}}
+#pool-area .beam{
+ position:absolute;left:50%;top:50%;width:140%;aspect-ratio:1;pointer-events:none;
+ background:conic-gradient(from 0deg,rgba(255,211,106,.08),transparent 15deg,transparent 45deg,rgba(255,78,172,.08),transparent 60deg,transparent 90deg,rgba(80,185,255,.08),transparent 105deg);
+ -webkit-mask:radial-gradient(circle at center,transparent 20%,#000 55%,transparent 90%);
+ mask:radial-gradient(circle at center,transparent 20%,#000 55%,transparent 90%);
+ transform:translate(-50%,-50%);animation:beamRotate 60s linear infinite;
+}
+@keyframes beamRotate{to{transform:translate(-50%,-50%) rotate(360deg)}}
+#pool-area .label{
+ position:absolute;top:18px;left:26px;z-index:3;
+ font-family:var(--font-display);font-size:10px;color:#a8b8cb;
+ letter-spacing:4px;text-transform:uppercase;font-weight:900;
+ padding:6px 12px;border-radius:6px;
+ background:rgba(5,9,16,.7);border:1px solid rgba(120,170,255,.18);
+ backdrop-filter:blur(4px);
+}
+#pool{
+ grid-column:1;display:flex;justify-content:center;align-items:center;
+ min-height:440px;perspective:1400px;z-index:2;position:relative;
+}
+#pool-right{
+ grid-column:3;display:flex;flex-direction:column;justify-content:center;align-items:center;
+ gap:14px;z-index:2;text-align:center;padding:12px;
+}
+@media(max-width:860px){#pool-right{grid-column:1}}
+.turn-hint-box{
+ padding:18px 22px;border-radius:16px;
+ background:rgba(10,17,28,.8);border:1px solid rgba(120,170,255,.22);
+ max-width:350px;backdrop-filter:blur(6px);
+}
+.turn-hint-title{
+ font-family:var(--font-display);font-size:12px;letter-spacing:2px;
+ color:var(--gold);margin-bottom:8px;font-weight:900;text-transform:uppercase;
+}
+.turn-hint-text{font-size:14px;color:#c3ccda;line-height:1.5}
+.btn-skip{
+ margin-top:12px;padding:10px 18px;border-radius:9px;
+ border:1px solid rgba(255,211,106,.45);background:rgba(255,211,106,.12);
+ color:var(--gold);font-family:var(--font-display);font-size:11px;
+ font-weight:900;letter-spacing:1.5px;text-transform:uppercase;transition:.2s;
+}
+.btn-skip:hover{background:rgba(255,211,106,.24);transform:translateY(-2px)}
+.btn-skip:disabled{opacity:.35;pointer-events:none}
+
+#pool-area::after{
+ content:"VS";position:absolute;left:50%;top:50%;
+ transform:translate(-50%,-50%) rotate(-7deg);
+ font-family:var(--font-display);font-size:clamp(64px,9vw,130px);font-weight:900;font-style:italic;
+ letter-spacing:-8px;
+ background:linear-gradient(180deg,#ffe28a,#ff8a2a);
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 0 16px #ff8a2a) drop-shadow(0 0 40px rgba(255,113,35,.7));
+ z-index:1;pointer-events:none;animation:vsPulse 2.6s ease-in-out infinite;
+}
+@keyframes vsPulse{
+ 0%,100%{transform:translate(-50%,-50%) rotate(-7deg) scale(1);filter:drop-shadow(0 0 16px #ff8a2a) drop-shadow(0 0 40px rgba(255,113,35,.7))}
+ 50%{transform:translate(-50%,-50%) rotate(-5deg) scale(1.05);filter:drop-shadow(0 0 24px #ff8a2a) drop-shadow(0 0 80px rgba(255,113,35,.95))}
+}
+
+@keyframes cardDrop{
+ 0%{opacity:0;transform:translateY(-40px) scale(.85) rotateX(12deg)}
+ 100%{opacity:1;transform:translateY(0) scale(1) rotateX(0)}
+}
+@keyframes goldSweep{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@keyframes mythicPulse{
+ 0%{box-shadow:0 0 20px #ff4eac,0 0 60px #b34dffaa,0 25px 85px #000}
+ 100%{box-shadow:0 0 32px #ff4eac,0 0 95px #ff78dcaa,0 25px 85px #000}
+}
+@keyframes spinAura{to{transform:rotate(360deg)}}
+@keyframes energyScan{0%{top:15%;opacity:0}50%{opacity:.9}100%{top:85%;opacity:0}}
+@keyframes shineBtn{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+
+/* ==== ОРИГИНАЛЬНЫЕ СТИЛИ КАРТОЧЕК И ПОРТРЕТОВ ==== */
+.pool-card{
+ --mx:50%;--my:50%;
+ position:relative;width:min(100%,340px);height:450px;
+ border:3px solid var(--rare);border-radius:20px;overflow:hidden;
+ display:flex;flex-direction:column;justify-content:flex-end;gap:5px;
+ padding:0 18px 16px;
+ background:linear-gradient(180deg,#26394c,#111b29 65%,#070d15);
+ box-shadow:0 25px 70px rgba(0,0,0,.7),0 0 30px rgba(80,185,255,.28),inset 0 1px 0 rgba(255,255,255,.15);
+ isolation:isolate;
+ animation:cardDrop .6s cubic-bezier(.2,.9,.2,1) both,cardFloat 6s ease-in-out infinite;
+ z-index:2;transition:box-shadow .3s;will-change:transform;
+}
+@keyframes cardFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.pool-card::before{
+ content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+ background:linear-gradient(180deg,rgba(4,9,16,.02) 10%,rgba(4,9,16,.10) 38%,rgba(4,9,16,.96) 100%);
+}
+.pool-card .holo{
+ position:absolute;inset:0;z-index:2;pointer-events:none;
+ background:radial-gradient(circle at var(--mx) var(--my),rgba(255,255,255,.35),transparent 45%),
+  linear-gradient(115deg,transparent 30%,rgba(255,255,255,.22) 50%,transparent 70%);
+ mix-blend-mode:overlay;opacity:0;transition:opacity .35s;
+}
+.pool-card:hover .holo{opacity:1}
+.pool-card.waiting{box-shadow:0 0 0 1px rgba(255,255,255,.18),0 0 40px rgba(255,211,106,.45),0 25px 70px #000}
+.pool-card.bot-card{border-color:#ff657b;filter:saturate(.88)}
+.pool-card.no-image .character-portrait{display:none}
+.pool-card.no-image{background:linear-gradient(160deg,var(--anime-glow,#3a5a80) 0%,#0a1220 100%)!important}
+.character-portrait{
+ position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;opacity:.98;
+ background:radial-gradient(circle at 50% 35%,#426b93,#101722 70%);display:block;
+}
+.card-initials{
+ display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+ font-family:var(--font-display);font-size:120px;line-height:1;z-index:1;
+ font-weight:900;letter-spacing:-6px;color:rgba(255,255,255,.10);
+ text-shadow:0 6px 30px rgba(0,0,0,.6);pointer-events:none;
+}
+.pool-card.no-image .card-initials{display:block}
+.rarity-badge{
+ position:absolute;top:14px;left:14px;z-index:3;padding:6px 11px;border-radius:6px;
+ background:rgba(5,9,16,.88);backdrop-filter:blur(6px);
+ font-family:var(--font-display);font-size:10px;font-weight:900;
+ letter-spacing:1.5px;text-transform:uppercase;
+ border:1px solid rgba(255,255,255,.12);
+}
+.rarity-common{color:#d5deeb}.rarity-rare{color:#75d0ff}.rarity-epic{color:#d39aff}
+.rarity-legendary{color:#ffe18a;text-shadow:0 0 12px rgba(255,211,106,.6)}
+.rarity-mythic{color:#ff82c6;text-shadow:0 0 12px rgba(255,78,172,.7)}
+.hidden-badge{
+ position:absolute;top:14px;right:14px;z-index:3;
+ padding:6px 11px;border-radius:6px;
+ background:rgba(10,15,24,.9);border:1px solid rgba(255,255,255,.16);
+ color:#9fb0c5;font-family:var(--font-display);font-size:10px;font-weight:900;
+ letter-spacing:1.4px;backdrop-filter:blur(4px);
+ display:flex;align-items:center;gap:5px;
+}
+.hidden-badge .lock{font-size:11px;opacity:.7}
+.p-anime{
+ position:relative;z-index:2;font-family:var(--font-display);font-size:10px;font-weight:900;
+ letter-spacing:2.5px;text-transform:uppercase;color:#b9c9dc;text-shadow:0 2px 8px #000;
+}
+.p-name{
+ position:relative;z-index:2;font-family:var(--font-display);font-size:clamp(22px,2.4vw,32px);
+ line-height:1.05;font-weight:900;text-transform:uppercase;
+ text-shadow:0 3px 16px #000,0 1px 2px #000;letter-spacing:-.5px;
+}
+
+/* ==== SQUADS ==== */
+.squads{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:980px){.squads{grid-template-columns:1fr}}
+.squad{
+ padding:18px 20px;border-radius:18px;
+ background:linear-gradient(160deg,rgba(12,20,32,.85),rgba(8,14,24,.75));
+ border:1px solid rgba(120,170,255,.16);
+ box-shadow:0 14px 40px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.04);
+ backdrop-filter:blur(6px);
+ min-width:0;position:relative;overflow:hidden;
+ transition:.35s cubic-bezier(.16,1,.3,1);
+}
+.squad.team-a{border-color:rgba(143,231,255,.28)}
+.squad.team-b{border-color:rgba(255,130,151,.28)}
+.squad::before{
+ content:"";position:absolute;top:0;left:0;right:0;height:2px;
+ background:linear-gradient(90deg,transparent,var(--agi),transparent);opacity:.4;
+}
+.squad.team-b::before{background:linear-gradient(90deg,transparent,var(--mythic),transparent)}
+.squad.current{
+ border-color:rgba(255,211,106,.55);
+ box-shadow:0 0 0 1px rgba(255,211,106,.4),0 0 40px rgba(255,211,106,.2),0 14px 40px rgba(0,0,0,.4);
+}
+.squad.current::before{background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:1}
+.squad h3{
+ font-family:var(--font-display);font-size:11px;letter-spacing:3px;
+ font-weight:900;margin-bottom:14px;color:#8fe7ff;
+ text-transform:uppercase;display:flex;align-items:center;gap:8px;
+ transition:.3s;
+}
+.squad.team-b h3{color:#ff8297}
+.squad.current h3{color:var(--gold)}
+.squad.current h3::after{
+ content:"● ХОД";font-size:9px;color:var(--gold);opacity:.85;
+ margin-left:auto;letter-spacing:1px;animation:dotPulse 1.4s ease-in-out infinite;
+}
+.slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+@media(max-width:520px){.slots{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.slot{
+ position:relative;min-height:120px;border:1px solid rgba(120,170,255,.18);
+ border-radius:12px;overflow:hidden;padding:9px;
+ display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+ background:linear-gradient(145deg,rgba(25,38,55,.7),rgba(10,17,28,.9));
+ transition:.3s cubic-bezier(.16,1,.3,1);
+}
+.slot-name{
+ font-family:var(--font-display);font-size:9px;letter-spacing:1.5px;
+ color:#9eafc3;text-transform:uppercase;font-weight:900;
+}
+.slot-value{font-family:var(--font-display);font-size:28px;font-weight:900;color:#3a4a60}
+.slot.drop-target{
+ cursor:pointer;border:1.5px dashed rgba(255,211,106,.7);
+ background:rgba(255,211,106,.06);
+ box-shadow:inset 0 0 24px rgba(255,211,106,.09);
+ animation:slotHint 2s ease-in-out infinite;
+}
+@keyframes slotHint{
+ 0%,100%{box-shadow:inset 0 0 24px rgba(255,211,106,.09)}
+ 50%{box-shadow:inset 0 0 36px rgba(255,211,106,.22)}
+}
+.slot.drop-target:hover{
+ transform:translateY(-5px) scale(1.02);border-style:solid;
+ background:rgba(255,211,106,.16);box-shadow:0 10px 30px rgba(255,211,106,.28),inset 0 0 24px rgba(255,211,106,.2);
+ animation:none;
+}
+.slot.drop-target .slot-value{color:var(--gold);opacity:.45}
+.slot.filled{background:#0d1724;border-width:1px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.slot.just-placed{animation:slotPlaced .6s cubic-bezier(.16,1,.3,1)}
+@keyframes slotPlaced{
+ 0%{transform:scale(.7) rotate(-4deg);opacity:.2}
+ 60%{transform:scale(1.06) rotate(1deg);opacity:1}
+ 100%{transform:scale(1) rotate(0deg);opacity:1}
+}
+.mini-card{
+ position:relative;width:100%;height:82px;display:flex;flex-direction:column;
+ justify-content:flex-end;align-items:center;gap:2px;overflow:hidden;border-radius:7px;
+}
+.mini-portrait{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.75}
+.mc-initials{
+ display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+ font-family:var(--font-display);font-size:30px;line-height:1;font-weight:900;
+ letter-spacing:-1px;color:rgba(255,255,255,.14);z-index:1;pointer-events:none;
+}
+.mini-card.no-image .mc-initials{display:block}
+.mini-card.no-image .mini-portrait{display:none}
+.mini-card.no-image{background:linear-gradient(145deg,#1a2a3a,#0a1220)!important}
+.mc-name{
+ position:relative;z-index:1;font-size:11px;font-weight:700;
+ text-shadow:0 2px 6px #000,0 1px 2px #000;text-align:center;
+ padding-bottom:3px;letter-spacing:.3px;line-height:1.15;
+}
+
+/* ==== PASS SCREEN ==== */
+#pass-screen{
+ position:fixed;inset:0;z-index:400;display:none;
+ flex-direction:column;align-items:center;justify-content:center;
+ gap:20px;padding:30px;text-align:center;
+ background:radial-gradient(ellipse at 50% 40%,rgba(12,20,32,.99),rgba(3,6,12,1));
+ backdrop-filter:blur(24px);
+}
+#pass-screen.show{display:flex!important}
+#pass-avatar-wrap{
+ position:relative;z-index:1;width:120px;height:120px;border-radius:50%;
+ background:linear-gradient(135deg,#8fe7ff,#bd72ff);
+ display:flex;align-items:center;justify-content:center;
+ font-family:var(--font-display);font-size:44px;font-weight:900;color:#0a1220;
+ box-shadow:0 0 60px rgba(143,231,255,.5),0 20px 60px rgba(0,0,0,.6);
+ border:4px solid rgba(255,255,255,.25);
+}
+#pass-team{font-family:var(--font-display);font-size:12px;letter-spacing:5px;color:var(--gold);font-weight:900;z-index:1;text-transform:uppercase}
+#pass-name{font-family:var(--font-display);font-size:clamp(28px,5vw,46px);font-weight:900;color:#fff;text-transform:uppercase;letter-spacing:1px;z-index:1}
+#pass-progress{font-family:var(--font-display);font-size:11px;letter-spacing:3px;color:#8fe7ff;font-weight:700;z-index:1;padding:6px 14px;border-radius:6px;background:rgba(143,231,255,.08);border:1px solid rgba(143,231,255,.2)}
+#pass-hint{font-size:14px;color:#c3ccda;max-width:480px;line-height:1.6;z-index:1}
+#btn-pass-continue{
+ z-index:1;padding:18px 52px;border:0;border-radius:14px;
+ color:#0a0a10;font-family:var(--font-display);
+ font-size:15px;font-weight:900;letter-spacing:3px;text-transform:uppercase;
+ background:linear-gradient(110deg,#8fe7ff,#bd72ff,#8fe7ff);
+ background-size:200% auto;
+ box-shadow:0 10px 40px rgba(143,231,255,.5);
+ animation:shineBtn 3s linear infinite;
+}
+
+/* ==== RESULT ==== */
+#battle-result{
+ display:none;position:fixed;inset:0;z-index:250;
+ align-items:center;justify-content:center;flex-direction:column;
+ gap:16px;padding:26px;overflow-y:auto;
+ background:radial-gradient(ellipse at 50% 40%,rgba(12,20,32,.96),rgba(3,6,12,.99));
+ backdrop-filter:blur(20px);
+ animation:overlayFade .5s ease-out;
+}
+@keyframes overlayFade{from{opacity:0}to{opacity:1}}
+#battle-result h2{
+ font-family:var(--font-display);font-size:clamp(38px,6.5vw,70px);font-weight:900;
+ text-transform:uppercase;letter-spacing:2px;color:var(--gold);
+ text-shadow:0 0 20px rgba(255,211,106,.7),0 0 60px rgba(255,211,106,.4),0 4px 0 #8a5a20;
+ animation:titleBoom .8s cubic-bezier(.16,1.5,.3,1) both;text-align:center;
+}
+@keyframes titleBoom{
+ 0%{transform:scale(.3) rotate(-8deg);opacity:0}
+ 60%{transform:scale(1.1) rotate(2deg);opacity:1}
+ 100%{transform:scale(1) rotate(0deg);opacity:1}
+}
+#battle-result.lose h2{
+ color:var(--mythic);
+ text-shadow:0 0 20px rgba(255,78,172,.7),0 0 60px rgba(255,78,172,.4),0 4px 0 #6a1845;
+}
+#result-lines{width:min(760px,96vw);display:flex;flex-direction:column;gap:9px}
+.result-line{
+ display:grid;grid-template-columns:115px 1fr 44px;align-items:center;gap:12px;
+ padding:13px 16px;border-radius:11px;
+ background:linear-gradient(110deg,rgba(20,30,45,.9),rgba(15,22,34,.85));
+ border:1px solid rgba(80,100,140,.3);
+ opacity:0;transform:translateY(18px);
+ transition:opacity .5s cubic-bezier(.16,1,.3,1),transform .5s cubic-bezier(.16,1,.3,1),border-color .3s;
+}
+.result-line.show{opacity:1;transform:translateY(0)}
+.result-line.win{border-color:rgba(87,230,181,.55);box-shadow:0 4px 20px rgba(87,230,181,.18)}
+.result-line.lose{border-color:rgba(255,101,123,.55);box-shadow:0 4px 20px rgba(255,101,123,.18)}
+.result-line .stat{font-family:var(--font-display);font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:1.5px}
+.result-line .vals{font-size:14px;font-weight:600;line-height:1.45;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.result-line .vals .side-a{color:#8fe7ff}
+.result-line .vals .side-b{color:#ff8297}
+.result-line .vals .vs-mini{opacity:.4;font-size:11px;font-weight:900;letter-spacing:1px}
+.result-line .vals .rr{font-family:var(--font-display);font-size:10px;font-weight:900;color:var(--gold);padding:1px 5px;border-radius:4px;background:rgba(255,211,106,.1)}
+.winner-badge{text-align:center;font-size:20px;line-height:1}
+#total-rating-block{
+ display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;
+ width:min(760px,96vw);padding:22px 26px;border-radius:16px;margin-top:8px;
+ background:linear-gradient(110deg,rgba(80,185,255,.16),rgba(180,120,255,.1),rgba(255,78,172,.16));
+ border:1px solid rgba(255,255,255,.22);
+ opacity:0;transform:translateY(20px);transition:.6s cubic-bezier(.16,1,.3,1);
+}
+#total-rating-block.show{opacity:1;transform:translateY(0)}
+#total-rating-block .side{text-align:center}
+#total-rating-block .side .who{font-family:var(--font-display);font-size:10px;letter-spacing:2.5px;font-weight:900;margin-bottom:6px;text-transform:uppercase}
+#total-rating-block .side .num{font-family:var(--font-display);font-size:clamp(30px,5.5vw,48px);font-weight:900;line-height:1;letter-spacing:-2px}
+#total-rating-block .side.player-side .who{color:#8fe7ff}
+#total-rating-block .side.player-side .num{color:var(--gold);text-shadow:0 0 30px rgba(255,211,106,.6)}
+#total-rating-block .side.enemy-side .who{color:#ff8297}
+#total-rating-block .side.enemy-side .num{color:var(--mythic);text-shadow:0 0 30px rgba(255,78,172,.6)}
+#total-rating-block .vs-mark{font-family:var(--font-display);font-size:22px;font-weight:900;color:#8b95a5;font-style:italic;letter-spacing:2px}
+#result-verdict{text-align:center;font-size:15px;font-weight:700;padding:14px 22px;border-radius:11px;letter-spacing:.5px;opacity:0;transform:translateY(20px) scale(.95);transition:.6s cubic-bezier(.16,1.3,.3,1);font-family:var(--font-display)}
+#result-verdict.show{opacity:1;transform:translateY(0) scale(1)}
+#result-verdict.win{background:linear-gradient(110deg,rgba(87,230,181,.15),rgba(87,230,181,.06));border:1px solid rgba(87,230,181,.6);color:#57e6b5}
+#result-verdict.lose{background:linear-gradient(110deg,rgba(255,78,172,.15),rgba(255,78,172,.06));border:1px solid rgba(255,78,172,.6);color:var(--mythic)}
+.result-actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:6px;opacity:0;transform:translateY(15px);transition:.6s}
+.result-actions.show{opacity:1;transform:translateY(0)}
+#btn-restart{
+ padding:16px 44px;border:0;border-radius:12px;color:#0a0a10;font-family:var(--font-display);
+ font-size:14px;font-weight:900;letter-spacing:3px;text-transform:uppercase;
+ background:linear-gradient(110deg,#ffe28a,#ffb054,#ffe28a);background-size:200% auto;animation:shineBtn 3s linear infinite;
+ box-shadow:0 10px 40px rgba(255,174,75,.5);
+}
+#btn-menu{
+ padding:16px 36px;border:1px solid rgba(180,205,255,.35);border-radius:12px;
+ background:rgba(20,30,45,.85);color:#c3ccda;font-family:var(--font-display);
+ font-size:14px;font-weight:900;letter-spacing:2px;text-transform:uppercase;
+}
+#btn-menu:hover{border-color:rgba(255,211,106,.5);color:var(--gold)}
+
+#toast{
+ position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);
+ z-index:500;padding:13px 24px;border-radius:10px;
+ background:rgba(8,14,23,.95);border:1px solid #52647a;color:#fff;
+ font-size:14px;font-weight:700;box-shadow:0 10px 40px rgba(0,0,0,.6);
+ opacity:0;transition:.3s cubic-bezier(.16,1,.3,1);pointer-events:none;
+ font-family:var(--font-display);letter-spacing:.5px;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.confetti{
+ position:fixed;top:-20px;width:10px;height:16px;pointer-events:none;z-index:450;
+ animation:confettiFall linear forwards;
+}
+@keyframes confettiFall{
+ 0%{transform:translateY(0) rotate(0deg);opacity:1}
+ 100%{transform:translateY(110vh) rotate(720deg);opacity:0}
+}
+.pool-card.rarity-common{border-color:var(--common)}
+.pool-card.rarity-rare{border-color:var(--rare)}
+.pool-card.rarity-epic{border-color:var(--epic)}
+.pool-card.rarity-legendary{border-color:#ffd36a!important;box-shadow:0 0 16px #ffd36a,0 0 50px #ff9e38aa,0 25px 75px #000}
+.pool-card.rarity-legendary::after{
+ content:"";position:absolute;inset:0;border-radius:12px;pointer-events:none;z-index:1;
+ background:linear-gradient(115deg,transparent 15%,rgba(255,224,139,.32) 42%,transparent 60%);
+ background-size:220% 100%;animation:goldSweep 2.8s linear infinite;
+}
+.pool-card.rarity-mythic{
+ border-color:#ff4eac!important;
+ box-shadow:0 0 20px #ff4eac,0 0 70px #b34dffaa,0 25px 85px #000;
+ animation:cardDrop .6s cubic-bezier(.2,.9,.2,1) both,mythicPulse 2.4s ease-in-out infinite alternate;
+}
+.pool-card.rarity-mythic::after{
+ content:"";position:absolute;inset:0;border-radius:12px;pointer-events:none;z-index:1;
+ background:linear-gradient(120deg,transparent 10%,rgba(255,120,220,.4) 45%,transparent 70%);
+ background-size:220% 100%;animation:goldSweep 1.8s linear infinite;
+}
+.card-aura{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;border-radius:14px}
+.card-aura::before,.card-aura::after{content:"";position:absolute;inset:-30%;opacity:0}
+.rarity-legendary .card-aura::before{
+ opacity:.6;background:repeating-conic-gradient(from 0deg at 50% 50%,transparent 0deg 12deg,rgba(255,211,106,.4) 13deg 14deg,transparent 15deg 30deg);
+ animation:spinAura 18s linear infinite;
+ -webkit-mask:radial-gradient(circle,transparent 28%,#000 75%);
+ mask:radial-gradient(circle,transparent 28%,#000 75%);
+}
+.rarity-mythic .card-aura::before{
+ opacity:.75;background:repeating-conic-gradient(from 0deg at 50% 50%,transparent 0deg 8deg,rgba(255,78,172,.5) 9deg 10deg,transparent 11deg 22deg);
+ animation:spinAura 10s linear infinite;
+ -webkit-mask:radial-gradient(circle,transparent 24%,#000 78%);
+ mask:radial-gradient(circle,transparent 24%,#000 78%);
+}
+.rarity-legendary .card-aura::after,.rarity-mythic .card-aura::after{
+ opacity:.85;inset:auto;left:-20%;right:-20%;height:2px;top:35%;
+ background:linear-gradient(90deg,transparent,#fff,transparent);
+ filter:blur(1.5px);animation:energyScan 2.6s ease-in-out infinite;
+}
+</style>
+</head>
+<body>
+<div class="vignette"></div>
+
+<!-- MENU -->
+<div id="menu">
+  <div class="hero">
+    <div class="sub">ANIME STAT DRAFT</div>
+    <h1>ANIME BATTLE</h1>
+    <p class="desc">Призывай героев, распределяй их по 5 боевым характеристикам вслепую и сокруши команду соперника в финальном столкновении.</p>
+  </div>
+
+  <div class="nick-box">
+    <label for="player-nick">ТВОЙ НИКНЕЙМ</label>
+    <input class="nick-input" id="player-nick" maxlength="18" placeholder="ВВЕДИ НИК..." oninput="saveNick(this.value)">
+  </div>
+
+  <div class="rules">
+    <div class="rule-row"><span class="ico">🎴</span><span><strong>Скрытые статы:</strong> Во время призыва видны только имя, аниме и редкость. Цифры раскрываются в конце.</span></div>
+    <div class="rule-row"><span class="ico">⚔️</span><span><strong>5 слотов отряда:</strong> Распредели героев по слотам <strong>Сила</strong>, <strong>Стойкость</strong>, <strong>Ловкость</strong>, <strong>Интеллект</strong> и <strong>Аура</strong>.</span></div>
+    <div class="rule-row"><span class="ico">🌐</span><span><strong>Онлайн по коду:</strong> Создай комнату, отправь код другу — и играйте на разных устройствах.</span></div>
+  </div>
+
+  <div class="mode-label">ВЫБЕРИТЕ РЕЖИМ</div>
+  <div class="mode-grid">
+    <button class="mode-btn online-btn" onclick="openOnlineLobby()">
+      <span class="mode-ico">🌐</span>
+      <div class="mode-name">ОНЛАЙН ПО КОДУ</div>
+      <div class="mode-desc">Игра с другом по сети через код комнаты</div>
+    </button>
+    <button class="mode-btn" onclick="startLocalGame('bot')">
+      <span class="mode-ico">🤖</span>
+      <div class="mode-name">ПРОТИВ БОТА</div>
+      <div class="mode-desc">Одиночный драфт против ИИ-соперника</div>
+    </button>
+    <button class="mode-btn" onclick="startLocalGame('pvp')">
+      <span class="mode-ico">👥</span>
+      <div class="mode-name">2 ИГРОКА</div>
+      <div class="mode-desc">На одном экране с передачей хода</div>
+    </button>
+    <button class="mode-btn" onclick="startLocalGame('chaos')">
+      <span class="mode-ico">⚡</span>
+      <div class="mode-name">ХАОС-ДРАФТ</div>
+      <div class="mode-desc">Повышенный шанс на Legendary и Mythic</div>
+    </button>
+  </div>
+</div>
+
+<!-- ONLINE LOBBY -->
+<div id="online-modal">
+  <div class="lobby-card">
+    <h2>ОНЛАЙН-КОМНАТА</h2>
+    <div class="code-box">
+      <div style="font-size:12px;color:var(--muted)">ВАШ КОД КОМНАТЫ</div>
+      <div class="room-code" id="my-room-code">.....</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+        <button class="btn-secondary" onclick="copyRoomCode()">📋 СКОПИРОВАТЬ КОД</button>
+        <button class="btn-secondary" onclick="createNewRoomCode()">🔄 НОВЫЙ КОД</button>
+      </div>
+    </div>
+
+    <div style="font-size:12px;color:var(--muted);letter-spacing:1px">ИЛИ ВОЙДИТЕ ПО КОДУ ДРУГА</div>
+    <div class="join-row">
+      <input class="code-input" id="join-code-input" maxlength="6" placeholder="КОД">
+      <button class="btn-action" onclick="joinRoom()">ВОЙТИ</button>
+    </div>
+
+    <div class="lobby-status" id="lobby-status">Инициализация соединения...</div>
+    <button class="btn-secondary" onclick="closeOnlineLobby()">НАЗАД В МЕНЮ</button>
+  </div>
+</div>
+
+<!-- PASS SCREEN (для локального PvP) -->
+<div id="pass-screen">
+  <div id="pass-avatar-wrap">P2</div>
+  <div id="pass-team">ПЕРЕДАЧА ХОДА</div>
+  <div id="pass-name">ИГРОК 2</div>
+  <div id="pass-progress">РАУНД 1 / 5</div>
+  <div id="pass-hint">Передайте устройство следующему игроку, чтобы он не подсмотрел призыв.</div>
+  <button id="btn-pass-continue" onclick="closePassScreen()">Я ГОТОВ — ПРИЗВАТЬ</button>
+</div>
+
+<!-- GAME -->
+<div id="game">
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="btn-top-menu" onclick="backToMenu()">◀ ГЛАВНОЕ МЕНЮ</button>
+      <div class="title" id="top-title">ANIME BATTLE</div>
+    </div>
+    <div class="round-wrap">
+      <span class="label">РАУНД</span>
+      <div class="progress-dots" id="progress-dots"></div>
+    </div>
+    <div class="phase" id="phase-badge">ТВОЙ ХОД</div>
+  </div>
+
+  <div id="pool-area">
+    <div class="beam"></div>
+    <div class="label" id="pool-label">ПРИЗЫВ ГЕРОЯ</div>
+    <div id="pool"></div>
+    <div id="pool-right">
+      <div class="turn-hint-box">
+        <div class="turn-hint-title" id="hint-title">ВЫБЕРИ СЛОТ</div>
+        <div class="turn-hint-text" id="hint-text">Нажми на свободный слот своей команды ниже, чтобы поставить персонажа на эту характеристику.</div>
+        <button class="btn-skip" id="btn-reroll" onclick="rerollCurrent()">🎲 РЕРОЛЛ (1 ОСТАЛСЯ)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="squads">
+    <div class="squad team-a" id="squad-a">
+      <h3 id="title-a">КОМАНДА 1</h3>
+      <div class="slots" id="slots-a"></div>
+    </div>
+    <div class="squad team-b" id="squad-b">
+      <h3 id="title-b">КОМАНДА 2</h3>
+      <div class="slots" id="slots-b"></div>
+    </div>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div id="battle-result">
+  <h2 id="result-title">ПОБЕДА!</h2>
+  <div id="result-lines"></div>
+  <div id="total-rating-block">
+    <div class="side player-side">
+      <div class="who" id="res-who-a">КОМАНДА 1</div>
+      <div class="num" id="res-score-a">0</div>
+    </div>
+    <div class="vs-mark">VS</div>
+    <div class="side enemy-side">
+      <div class="who" id="res-who-b">КОМАНДА 2</div>
+      <div class="num" id="res-score-b">0</div>
+    </div>
+  </div>
+  <div id="result-verdict">СЧЁТ ПО КАТЕГОРИЯМ: 3 : 2</div>
+  <div class="result-actions" id="result-actions">
+    <button id="btn-restart" onclick="restartGame()">ИГРАТЬ СНОВА</button>
+    <button id="btn-menu" onclick="backToMenu()">ГЛАВНОЕ МЕНЮ</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const STATS = [
+  { key: 'str',  name: 'СИЛА',       color: '#ff6868' },
+  { key: 'dur',  name: 'СТОЙКОСТЬ',  color: '#ffb45c' },
+  { key: 'agi',  name: 'ЛОВКОСТЬ',   color: '#57e6b5' },
+  { key: 'int',  name: 'ИНТЕЛЛЕКТ',  color: '#62baff' },
+  { key: 'aura', name: 'АУРА',       color: '#d28aff' }
+];
+
+const RARITY_LABELS = {
+  common: 'COMMON',
+  rare: 'RARE',
+  epic: 'EPIC',
+  legendary: 'LEGENDARY',
+  mythic: 'MYTHIC'
+};
+
+// Оригинальная система отображения картинок: если img загрузился — показывается .character-portrait/.mini-portrait,
+// если img пустой или упал — автоматически ставится класс .no-image и отображаются .card-initials / .mc-initials + --anime-glow.
+const HEROES = [
+  { name: 'Годжо Сатору', anime: 'Jujutsu Kaisen', rarity: 'mythic', glow: '#3b82f6', img: 'https://cdn.myanimelist.net/images/characters/15/422168.jpg', stats: { str: 88, dur: 92, agi: 95, int: 96, aura: 100 } },
+  { name: 'Сон Джин-Ву', anime: 'Solo Leveling', rarity: 'mythic', glow: '#7c3aed', img: 'https://cdn.myanimelist.net/images/characters/11/526511.jpg', stats: { str: 95, dur: 90, agi: 99, int: 91, aura: 99 } },
+  { name: 'Сайтама', anime: 'One Punch Man', rarity: 'mythic', glow: '#eab308', img: 'https://cdn.myanimelist.net/images/characters/11/294388.jpg', stats: { str: 100, dur: 100, agi: 98, int: 45, aura: 85 } },
+  { name: 'Айзен Сосуке', anime: 'Bleach', rarity: 'mythic', glow: '#a855f7', img: 'https://cdn.myanimelist.net/images/characters/10/146353.jpg', stats: { str: 91, dur: 93, agi: 92, int: 100, aura: 98 } },
+  { name: 'Сон Гоку', anime: 'Dragon Ball', rarity: 'mythic', glow: '#f59e0b', img: 'https://cdn.myanimelist.net/images/characters/15/264995.jpg', stats: { str: 99, dur: 97, agi: 100, int: 62, aura: 97 } },
+
+  { name: 'Наруто Узумаки', anime: 'Naruto Shippuden', rarity: 'legendary', glow: '#f97316', img: 'https://cdn.myanimelist.net/images/characters/2/284121.jpg', stats: { str: 92, dur: 95, agi: 90, int: 74, aura: 94 } },
+  { name: 'Мадара Учиха', anime: 'Naruto Shippuden', rarity: 'legendary', glow: '#dc2626', img: 'https://cdn.myanimelist.net/images/characters/16/283010.jpg', stats: { str: 93, dur: 91, agi: 89, int: 94, aura: 96 } },
+  { name: 'Рёмен Сукуна', anime: 'Jujutsu Kaisen', rarity: 'legendary', glow: '#ef4444', img: 'https://cdn.myanimelist.net/images/characters/12/431630.jpg', stats: { str: 96, dur: 94, agi: 92, int: 93, aura: 96 } },
+  { name: 'Монки Д. Луффи', anime: 'One Piece', rarity: 'legendary', glow: '#f59e0b', img: 'https://cdn.myanimelist.net/images/characters/9/310307.jpg', stats: { str: 95, dur: 96, agi: 91, int: 58, aura: 93 } },
+  { name: 'Ичиго Куросаки', anime: 'Bleach', rarity: 'legendary', glow: '#38bdf8', img: 'https://cdn.myanimelist.net/images/characters/3/512789.jpg', stats: { str: 94, dur: 90, agi: 96, int: 76, aura: 92 } },
+  { name: 'Лелуш Ламперуж', anime: 'Code Geass', rarity: 'legendary', glow: '#8b5cf6', img: 'https://cdn.myanimelist.net/images/characters/8/406163.jpg', stats: { str: 32, dur: 38, agi: 48, int: 100, aura: 91 } },
+
+  { name: 'Ророноа Зоро', anime: 'One Piece', rarity: 'epic', glow: '#10b981', img: 'https://cdn.myanimelist.net/images/characters/3/100534.jpg', stats: { str: 91, dur: 93, agi: 84, int: 55, aura: 86 } },
+  { name: 'Леви Аккерман', anime: 'Attack on Titan', rarity: 'epic', glow: '#0ea5e9', img: 'https://cdn.myanimelist.net/images/characters/2/241413.jpg', stats: { str: 82, dur: 76, agi: 95, int: 85, aura: 84 } },
+  { name: 'L Лоулайт', anime: 'Death Note', rarity: 'epic', glow: '#64748b', img: 'https://cdn.myanimelist.net/images/characters/10/249647.jpg', stats: { str: 28, dur: 35, agi: 45, int: 98, aura: 78 } },
+  { name: 'Тоджи Фушигуро', anime: 'Jujutsu Kaisen', rarity: 'epic', glow: '#14b8a6', img: 'https://cdn.myanimelist.net/images/characters/10/516216.jpg', stats: { str: 92, dur: 86, agi: 94, int: 82, aura: 40 } },
+  { name: 'Эрен Йегер', anime: 'Attack on Titan', rarity: 'epic', glow: '#84cc16', img: 'https://cdn.myanimelist.net/images/characters/10/216895.jpg', stats: { str: 90, dur: 89, agi: 72, int: 79, aura: 88 } },
+  { name: 'Киллуа Золдик', anime: 'Hunter x Hunter', rarity: 'epic', glow: '#38bdf8', img: 'https://cdn.myanimelist.net/images/characters/2/327920.jpg', stats: { str: 78, dur: 74, agi: 94, int: 86, aura: 80 } },
+
+  { name: 'Танджиро Камадо', anime: 'Demon Slayer', rarity: 'rare', glow: '#06b6d4', img: 'https://cdn.myanimelist.net/images/characters/6/386735.jpg', stats: { str: 77, dur: 81, agi: 82, int: 76, aura: 75 } },
+  { name: 'Бакуго Кацуки', anime: 'My Hero Academia', rarity: 'rare', glow: '#f97316', img: 'https://cdn.myanimelist.net/images/characters/12/299406.jpg', stats: { str: 83, dur: 75, agi: 85, int: 80, aura: 74 } },
+  { name: 'Шикамару Нара', anime: 'Naruto', rarity: 'rare', glow: '#475569', img: 'https://cdn.myanimelist.net/images/characters/3/131315.jpg', stats: { str: 52, dur: 58, agi: 66, int: 94, aura: 65 } },
+  { name: 'Майто Гай', anime: 'Naruto', rarity: 'rare', glow: '#22c55e', img: 'https://cdn.myanimelist.net/images/characters/11/103399.jpg', stats: { str: 89, dur: 84, agi: 88, int: 54, aura: 72 } },
+  { name: 'Мегуми Фушигуро', anime: 'Jujutsu Kaisen', rarity: 'rare', glow: '#3b82f6', img: 'https://cdn.myanimelist.net/images/characters/2/392689.jpg', stats: { str: 70, dur: 72, agi: 76, int: 84, aura: 79 } },
+
+  { name: 'Иноске Хашибира', anime: 'Demon Slayer', rarity: 'common', glow: '#64748b', img: 'https://cdn.myanimelist.net/images/characters/3/384253.jpg', stats: { str: 76, dur: 78, agi: 79, int: 42, aura: 60 } },
+  { name: 'Зеницу Агацума', anime: 'Demon Slayer', rarity: 'common', glow: '#eab308', img: 'https://cdn.myanimelist.net/images/characters/10/384254.jpg', stats: { str: 68, dur: 60, agi: 87, int: 52, aura: 66 } },
+  { name: 'Сакура Харуно', anime: 'Naruto', rarity: 'common', glow: '#ec4899', img: 'https://cdn.myanimelist.net/images/characters/9/69275.jpg', stats: { str: 84, dur: 74, agi: 68, int: 78, aura: 62 } },
+  { name: 'Усопп', anime: 'One Piece', rarity: 'common', glow: '#a16207', img: 'https://cdn.myanimelist.net/images/characters/16/188076.jpg', stats: { str: 44, dur: 68, agi: 62, int: 79, aura: 55 } },
+  { name: 'Кинг', anime: 'One Punch Man', rarity: 'common', glow: '#94a3b8', img: 'https://cdn.myanimelist.net/images/characters/15/296069.jpg', stats: { str: 12, dur: 18, agi: 20, int: 70, aura: 96 } }
+];
+
+// Загрузка сохранённого ника
+const nickInputEl = document.getElementById('player-nick');
+nickInputEl.value = localStorage.getItem('anime_battle_nick') || '';
+
+function saveNick(val) {
+  localStorage.setItem('anime_battle_nick', val.trim());
+}
+
+function getMyNick(fallback = 'ИГРОК 1') {
+  const v = (nickInputEl.value || '').trim();
+  return v || fallback;
+}
+
+function getInitials(name) {
+  return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+}
+
+let state = {
+  mode: 'bot',
+  myRole: 'A',
+  nickA: 'ИГРОК 1',
+  nickB: 'БОТ',
+  round: 1,
+  turn: 'A',
+  usedHeroes: [],
+  currentCard: null,
+  squadA: { str: null, dur: null, agi: null, int: null, aura: null },
+  squadB: { str: null, dur: null, agi: null, int: null, aura: null },
+  rerolls: { A: 1, B: 1 },
+  locked: false
+};
+
+// ==== ONLINE (PEERJS) ====
+let peer = null;
+let conn = null;
+let currentRoomCode = '';
+
+function generateRoomCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+
+function openOnlineLobby() {
+  document.getElementById('online-modal').classList.add('show');
+  createNewRoomCode();
+}
+
+function closeOnlineLobby() {
+  document.getElementById('online-modal').classList.remove('show');
+}
+
+function createNewRoomCode() {
+  if (peer) { peer.destroy(); peer = null; }
+  conn = null;
+  currentRoomCode = generateRoomCode();
+  document.getElementById('my-room-code').textContent = currentRoomCode;
+  document.getElementById('lobby-status').textContent = 'Создание комнаты...';
+
+  peer = new Peer('ANIBATTLE-' + currentRoomCode);
+  peer.on('open', () => {
+    document.getElementById('lobby-status').textContent = 'Ожидание друга... Отправьте ему код.';
+  });
+  peer.on('connection', connection => {
+    conn = connection;
+    setupConnection('A');
+  });
+  peer.on('error', err => {
+    document.getElementById('lobby-status').textContent = 'Ошибка сети: ' + (err.type || 'попробуйте другой код');
+  });
+}
+
+function joinRoom() {
+  const input = document.getElementById('join-code-input').value.trim().toUpperCase();
+  if (!input) { showToast('Введите код комнаты'); return; }
+  if (peer) { peer.destroy(); peer = null; }
+
+  currentRoomCode = input;
+  document.getElementById('lobby-status').textContent = 'Подключение к комнате ' + input + '...';
+  peer = new Peer();
+  peer.on('open', () => {
+    conn = peer.connect('ANIBATTLE-' + input, { reliable: true });
+    setupConnection('B');
+  });
+  peer.on('error', () => {
+    document.getElementById('lobby-status').textContent = 'Не удалось подключиться. Проверьте код.';
+  });
+}
+
+function setupConnection(role) {
+  state.myRole = role;
+  conn.on('open', () => {
+    document.getElementById('lobby-status').textContent = 'Игрок подключён! Запуск матча...';
+    const myNick = getMyNick(role === 'A' ? 'ИГРОК 1' : 'ИГРОК 2');
+    sendOnline({ type: 'hello', nick: myNick, role });
+
+    setTimeout(() => {
+      closeOnlineLobby();
+      initMatchState('online', role);
+      if (role === 'A') {
+        state.nickA = myNick;
+        updateSquadTitles();
+        startOnlineRoundCard();
+      } else {
+        state.nickB = myNick;
+        state.locked = true;
+        updateSquadTitles();
+        updateTopUI();
+        renderSquads();
+      }
+    }, 450);
+  });
+
+  conn.on('data', msg => handleOnlineMessage(msg));
+  conn.on('close', () => {
+    showToast('Соперник отключился');
+  });
+}
+
+function sendOnline(payload) {
+  if (conn && conn.open) conn.send(payload);
+}
+
+function handleOnlineMessage(msg) {
+  if (msg.type === 'hello') {
+    if (msg.role === 'A') state.nickA = msg.nick || 'ИГРОК 1';
+    else state.nickB = msg.nick || 'ИГРОК 2';
+    updateSquadTitles();
+  } else if (msg.type === 'sync_card') {
+    state.round = msg.round;
+    state.turn = msg.turn;
+    state.currentCard = msg.card;
+    state.rerolls = msg.rerolls;
+    if (msg.nickA) state.nickA = msg.nickA;
+    if (msg.nickB) state.nickB = msg.nickB;
+    updateSquadTitles();
+    state.locked = state.turn !== state.myRole;
+    renderPoolCard(state.currentCard, state.turn !== state.myRole);
+    updateTopUI();
+    renderSquads();
+  } else if (msg.type === 'place') {
+    if (msg.team === 'A') state.squadA[msg.statKey] = msg.hero;
+    else state.squadB[msg.statKey] = msg.hero;
+    AudioFX.place();
+    renderSquads();
+
+    if (state.myRole === 'A') {
+      advanceAfterPlacement();
+    }
+  } else if (msg.type === 'reroll') {
+    state.currentCard = msg.card;
+    state.rerolls = msg.rerolls;
+    renderPoolCard(state.currentCard, state.turn !== state.myRole);
+    updateTopUI();
+    showToast('Соперник сделал реролл!');
+  } else if (msg.type === 'restart') {
+    const keepA = state.nickA;
+    const keepB = state.nickB;
+    initMatchState('online', state.myRole);
+    state.nickA = keepA;
+    state.nickB = keepB;
+    updateSquadTitles();
+    if (state.myRole === 'A') startOnlineRoundCard();
+  }
+}
+
+// ==== AUDIO ====
+const AudioFX = {
+  ctx: null,
+  play(freq, type = 'sine', duration = 0.15, vol = 0.08) {
+    try {
+      if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+      gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start();
+      osc.stop(this.ctx.currentTime + duration);
+    } catch (e) {}
+  },
+  summon(rarity) {
+    const map = { common: 320, rare: 420, epic: 520, legendary: 660, mythic: 840 };
+    this.play(map[rarity] || 400, 'triangle', 0.25, 0.1);
+  },
+  place() { this.play(580, 'sine', 0.12, 0.09); },
+  win() {
+    [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.play(f, 'triangle', 0.3, 0.1), i * 110));
+  }
+};
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+function drawRandomHero(modeOverride) {
+  const mode = modeOverride || state.mode;
+  const weights = mode === 'chaos'
+    ? { common: 10, rare: 20, epic: 30, legendary: 25, mythic: 15 }
+    : { common: 25, rare: 30, epic: 23, legendary: 14, mythic: 8 };
+
+  const usedSet = new Set(state.usedHeroes);
+  const available = HEROES.filter(h => !usedSet.has(h.name));
+  const pool = available.length ? available : HEROES;
+
+  const weightedList = [];
+  pool.forEach(h => {
+    const w = weights[h.rarity] || 10;
+    for (let i = 0; i < w; i++) weightedList.push(h);
+  });
+
+  const chosen = weightedList[Math.floor(Math.random() * weightedList.length)];
+  state.usedHeroes.push(chosen.name);
+  return chosen;
+}
+
+function updateSquadTitles() {
+  document.getElementById('title-a').textContent = state.nickA;
+  document.getElementById('title-b').textContent = state.nickB;
+}
+
+function initMatchState(mode, myRole = 'A') {
+  const myNick = getMyNick(myRole === 'A' ? 'ИГРОК 1' : 'ИГРОК 2');
+  state = {
+    mode,
+    myRole,
+    nickA: mode === 'online' ? (myRole === 'A' ? myNick : 'ИГРОК 1') : myNick,
+    nickB: mode === 'online' ? (myRole === 'B' ? myNick : 'ИГРОК 2') : (mode === 'pvp' ? 'ИГРОК 2' : 'БОТ'),
+    round: 1,
+    turn: 'A',
+    usedHeroes: [],
+    currentCard: null,
+    squadA: { str: null, dur: null, agi: null, int: null, aura: null },
+    squadB: { str: null, dur: null, agi: null, int: null, aura: null },
+    rerolls: { A: 1, B: 1 },
+    locked: false
+  };
+
+  document.getElementById('menu').classList.add('hidden');
+  document.getElementById('battle-result').style.display = 'none';
+  document.getElementById('game').style.display = 'flex';
+
+  document.getElementById('top-title').textContent = mode === 'online'
+    ? `ANIME BATTLE // КОМНАТА ${currentRoomCode}`
+    : 'ANIME BATTLE';
+
+  updateSquadTitles();
+}
+
+function startLocalGame(mode) {
+  initMatchState(mode, 'A');
+  nextLocalTurn(true);
+}
+
+function startOnlineRoundCard() {
+  state.currentCard = drawRandomHero('normal');
+  state.locked = state.turn !== state.myRole;
+  renderPoolCard(state.currentCard, state.turn !== state.myRole);
+  updateTopUI();
+  renderSquads();
+  sendOnline({
+    type: 'sync_card',
+    round: state.round,
+    turn: state.turn,
+    card: state.currentCard,
+    rerolls: state.rerolls,
+    nickA: state.nickA,
+    nickB: state.nickB
+  });
+}
+
+function restartGame() {
+  if (state.mode === 'online') {
+    const keepA = state.nickA;
+    const keepB = state.nickB;
+    initMatchState('online', state.myRole);
+    state.nickA = keepA;
+    state.nickB = keepB;
+    updateSquadTitles();
+    sendOnline({ type: 'restart' });
+    if (state.myRole === 'A') startOnlineRoundCard();
+    else {
+      state.locked = true;
+      updateTopUI();
+      renderSquads();
+    }
+  } else {
+    startLocalGame(state.mode);
+  }
+}
+
+function backToMenu() {
+  if (peer) { peer.destroy(); peer = null; conn = null; }
+  document.getElementById('online-modal').classList.remove('show');
+  document.getElementById('pass-screen').classList.remove('show');
+  document.getElementById('battle-result').style.display = 'none';
+  document.getElementById('game').style.display = 'none';
+  document.getElementById('menu').classList.remove('hidden');
+}
+
+function renderProgressDots() {
+  const wrap = document.getElementById('progress-dots');
+  wrap.innerHTML = '';
+  for (let i = 1; i <= 5; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i < state.round ? ' done' : i === state.round ? ' active' : '');
+    wrap.appendChild(d);
+  }
+}
+
+function renderSquads() {
+  ['A', 'B'].forEach(team => {
+    const squadData = team === 'A' ? state.squadA : state.squadB;
+    const container = document.getElementById(team === 'A' ? 'slots-a' : 'slots-b');
+    const squadBox = document.getElementById(team === 'A' ? 'squad-a' : 'squad-b');
+
+    const isCurrentTurn = state.turn === team && !state.locked;
+    squadBox.classList.toggle('current', state.turn === team);
+    container.innerHTML = '';
+
+    STATS.forEach(st => {
+      const hero = squadData[st.key];
+      const slot = document.createElement('div');
+      slot.className = 'slot';
+
+      if (hero) {
+        const hasImg = Boolean(hero.img);
+        slot.classList.add('filled');
+        slot.style.borderColor = hero.glow;
+        slot.innerHTML = `
+          <div class="slot-name" style="color:${st.color}">${st.name}</div>
+          <div class="mini-card ${hasImg ? '' : 'no-image'}">
+            ${hasImg ? `<img class="mini-portrait" src="${hero.img}" alt="${hero.name}" onerror="this.parentElement.classList.add('no-image')">` : ''}
+            <div class="mc-initials">${getInitials(hero.name)}</div>
+            <div class="mc-name">${hero.name}</div>
+          </div>
+        `;
+      } else {
+        const canDrop = isCurrentTurn && (
+          state.mode === 'pvp' ||
+          (state.mode === 'online' && team === state.myRole) ||
+          (state.mode !== 'online' && team === 'A')
+        );
+        if (canDrop) {
+          slot.classList.add('drop-target');
+          slot.onclick = () => placeCardInSlot(team, st.key);
+        }
+        slot.innerHTML = `
+          <div class="slot-name" style="color:${st.color}">${st.name}</div>
+          <div class="slot-value">+</div>
+          <div style="font-size:10px;color:var(--muted)">ПУСТО</div>
+        `;
+      }
+      container.appendChild(slot);
+    });
+  });
+}
+
+function renderPoolCard(hero, isOpponentCard = false) {
+  const pool = document.getElementById('pool');
+  const hasImg = Boolean(hero.img);
+  pool.innerHTML = `
+    <div class="pool-card ${hasImg ? '' : 'no-image'} rarity-${hero.rarity} ${isOpponentCard ? 'bot-card' : ''}"
+         style="--anime-glow:${hero.glow}"
+         onmousemove="handleCardTilt(event,this)"
+         onmouseleave="resetCardTilt(this)">
+      ${hasImg ? `<img class="character-portrait" src="${hero.img}" alt="${hero.name}" onerror="this.parentElement.classList.add('no-image')">` : ''}
+      <div class="card-initials">${getInitials(hero.name)}</div>
+      <div class="card-aura"></div>
+      <div class="holo"></div>
+      <div class="rarity-badge rarity-${hero.rarity}">${RARITY_LABELS[hero.rarity]}</div>
+      <div class="hidden-badge"><span class="lock">🔒</span> СТАТЫ СКРЫТЫ</div>
+      <div class="p-anime">${hero.anime}</div>
+      <div class="p-name">${hero.name}</div>
+    </div>
+  `;
+  AudioFX.summon(hero.rarity);
+}
+
+function handleCardTilt(e, el) {
+  const rect = el.getBoundingClientRect();
+  const x = ((e.clientX - rect.left) / rect.width) * 100;
+  const y = ((e.clientY - rect.top) / rect.height) * 100;
+  el.style.setProperty('--mx', x + '%');
+  el.style.setProperty('--my', y + '%');
+  const rx = ((y - 50) / 50) * -8;
+  const ry = ((x - 50) / 50) * 8;
+  el.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) scale(1.02)`;
+}
+
+function resetCardTilt(el) {
+  el.style.transform = 'rotateX(0) rotateY(0) scale(1)';
+}
+
+function updateTopUI() {
+  renderProgressDots();
+  const badge = document.getElementById('phase-badge');
+  const rerollBtn = document.getElementById('btn-reroll');
+  const hintTitle = document.getElementById('hint-title');
+  const hintText = document.getElementById('hint-text');
+
+  if (state.mode === 'online') {
+    const myTurn = state.turn === state.myRole;
+    if (myTurn) {
+      badge.className = 'phase';
+      badge.textContent = `ХОД: ${state.myRole === 'A' ? state.nickA : state.nickB}`;
+      hintTitle.textContent = 'ВЫБЕРИ СЛОТ';
+      hintText.textContent = 'Выбери свободный слот своей команды. Соперник увидит твой выбор мгновенно.';
+      rerollBtn.style.display = 'inline-block';
+      rerollBtn.disabled = state.rerolls[state.myRole] <= 0;
+      rerollBtn.textContent = `🎲 РЕРОЛЛ (${state.rerolls[state.myRole]} ОСТАЛСЯ)`;
+    } else {
+      badge.className = 'phase enemy';
+      badge.textContent = `ХОД: ${state.turn === 'A' ? state.nickA : state.nickB}`;
+      hintTitle.textContent = 'ОЖИДАНИЕ ХОДА';
+      hintText.textContent = `${state.turn === 'A' ? state.nickA : state.nickB} выбирает слот для призванного героя...`;
+      rerollBtn.style.display = 'none';
+    }
+    return;
+  }
+
+  if (state.turn === 'A') {
+    badge.className = 'phase';
+    badge.textContent = `ХОД: ${state.nickA}`;
+    hintTitle.textContent = 'ВЫБЕРИ СЛОТ';
+    hintText.textContent = 'Нажми на свободный слот своей команды ниже, чтобы поставить персонажа на эту характеристику.';
+    rerollBtn.style.display = 'inline-block';
+    rerollBtn.disabled = state.rerolls.A <= 0;
+    rerollBtn.textContent = `🎲 РЕРОЛЛ (${state.rerolls.A} ОСТАЛСЯ)`;
+  } else {
+    badge.className = 'phase enemy';
+    if (state.mode === 'pvp') {
+      badge.textContent = `ХОД: ${state.nickB}`;
+      hintTitle.textContent = `ВЫБЕРИ СЛОТ (${state.nickB})`;
+      hintText.textContent = 'Закрепи призванного героя в свободном слоте правой команды.';
+      rerollBtn.style.display = 'inline-block';
+      rerollBtn.disabled = state.rerolls.B <= 0;
+      rerollBtn.textContent = `🎲 РЕРОЛЛ (${state.rerolls.B} ОСТАЛСЯ)`;
+    } else {
+      badge.textContent = 'ХОД БОТА...';
+      hintTitle.textContent = 'СОПЕРНИК ДУМАЕТ';
+      hintText.textContent = 'Бот выбирает подходящий слот для героя...';
+      rerollBtn.style.display = 'none';
+    }
+  }
+}
+
+function nextLocalTurn(isFirst = false) {
+  state.locked = false;
+
+  if (state.mode === 'pvp' && !isFirst) {
+    const pass = document.getElementById('pass-screen');
+    const activeNick = state.turn === 'A' ? state.nickA : state.nickB;
+    document.getElementById('pass-avatar-wrap').textContent = state.turn === 'A' ? 'P1' : 'P2';
+    document.getElementById('pass-name').textContent = activeNick;
+    document.getElementById('pass-progress').textContent = `РАУНД ${state.round} / 5`;
+    pass.classList.add('show');
+    return;
+  }
+
+  executeLocalTurnStart();
+}
+
+function closePassScreen() {
+  document.getElementById('pass-screen').classList.remove('show');
+  executeLocalTurnStart();
+}
+
+function executeLocalTurnStart() {
+  state.currentCard = drawRandomHero();
+  const isBot = state.mode !== 'pvp' && state.turn === 'B';
+  renderPoolCard(state.currentCard, isBot);
+  updateTopUI();
+  renderSquads();
+
+  if (isBot) {
+    state.locked = true;
+    renderSquads();
+    setTimeout(botMakeMove, 1100);
+  }
+}
+
+function rerollCurrent() {
+  if (state.locked) return;
+  const actor = state.mode === 'online' ? state.myRole : state.turn;
+  if (state.rerolls[actor] <= 0) return;
+
+  state.rerolls[actor]--;
+  state.currentCard = drawRandomHero();
+  renderPoolCard(state.currentCard, false);
+  updateTopUI();
+  showToast('🎲 Призван новый герой!');
+
+  if (state.mode === 'online') {
+    sendOnline({ type: 'reroll', card: state.currentCard, rerolls: state.rerolls });
+  }
+}
+
+function placeCardInSlot(team, statKey) {
+  if (state.locked || state.turn !== team) return;
+  const squad = team === 'A' ? state.squadA : state.squadB;
+  if (squad[statKey]) return;
+
+  const placedHero = state.currentCard;
+  squad[statKey] = placedHero;
+  AudioFX.place();
+  state.locked = true;
+  renderSquads();
+
+  const idx = STATS.findIndex(s => s.key === statKey);
+  const slotEls = document.querySelectorAll(`#slots-${team.toLowerCase()} .slot`);
+  if (slotEls[idx]) slotEls[idx].classList.add('just-placed');
+
+  if (state.mode === 'online') {
+    sendOnline({ type: 'place', team, statKey, hero: placedHero });
+    if (state.myRole === 'A') {
+      advanceAfterPlacement();
+    }
+    return;
+  }
+
+  setTimeout(() => {
+    if (state.turn === 'A') {
+      state.turn = 'B';
+      nextLocalTurn();
+    } else {
+      if (state.round < 5) {
+        state.round++;
+        state.turn = 'A';
+        nextLocalTurn();
+      } else {
+        startFinalBattle();
+      }
+    }
+  }, 450);
+}
+
+function advanceAfterPlacement() {
+  setTimeout(() => {
+    if (state.turn === 'A') {
+      state.turn = 'B';
+      startOnlineRoundCard();
+    } else {
+      if (state.round < 5) {
+        state.round++;
+        state.turn = 'A';
+        startOnlineRoundCard();
+      } else {
+        startFinalBattle();
+      }
+    }
+  }, 450);
+}
+
+function botMakeMove() {
+  if (state.currentCard.rarity === 'common' && state.rerolls.B > 0 && Math.random() < 0.7) {
+    state.rerolls.B--;
+    state.currentCard = drawRandomHero();
+    renderPoolCard(state.currentCard, true);
+    showToast('🤖 Бот использовал Реролл!');
+    setTimeout(botPickBestSlot, 850);
+  } else {
+    botPickBestSlot();
+  }
+}
+
+function botPickBestSlot() {
+  const freeKeys = STATS.map(s => s.key).filter(k => !state.squadB[k]);
+  freeKeys.sort((a, b) => state.currentCard.stats[b] - state.currentCard.stats[a]);
+  const chosenKey = Math.random() < 0.8 && freeKeys.length > 1 ? freeKeys[0] : freeKeys[Math.floor(Math.random() * freeKeys.length)];
+
+  state.squadB[chosenKey] = state.currentCard;
+  AudioFX.place();
+  renderSquads();
+
+  const idx = STATS.findIndex(s => s.key === chosenKey);
+  const slotEls = document.querySelectorAll('#slots-b .slot');
+  if (slotEls[idx]) slotEls[idx].classList.add('just-placed');
+
+  setTimeout(() => {
+    if (state.round < 5) {
+      state.round++;
+      state.turn = 'A';
+      nextLocalTurn();
+    } else {
+      startFinalBattle();
+    }
+  }, 550);
+}
+
+function startFinalBattle() {
+  const badge = document.getElementById('phase-badge');
+  badge.className = 'phase battle';
+  badge.textContent = 'ФИНАЛЬНАЯ БИТВА!';
+
+  const modal = document.getElementById('battle-result');
+  const linesWrap = document.getElementById('result-lines');
+  const ratingBlock = document.getElementById('total-rating-block');
+  const verdict = document.getElementById('result-verdict');
+  const actions = document.getElementById('result-actions');
+
+  linesWrap.innerHTML = '';
+  ratingBlock.classList.remove('show');
+  verdict.classList.remove('show', 'win', 'lose');
+  actions.classList.remove('show');
+  modal.classList.remove('lose');
+  modal.style.display = 'flex';
+
+  let winsA = 0, winsB = 0;
+  let totalA = 0, totalB = 0;
+
+  STATS.forEach((st, i) => {
+    const heroA = state.squadA[st.key];
+    const heroB = state.squadB[st.key];
+    const valA = heroA.stats[st.key];
+    const valB = heroB.stats[st.key];
+
+    totalA += valA;
+    totalB += valB;
+
+    let rowClass = '';
+    let icon = '🤝';
+    if (valA > valB) { winsA++; rowClass = 'win'; icon = '🏆'; }
+    else if (valB > valA) { winsB++; rowClass = 'lose'; icon = '💀'; }
+
+    const line = document.createElement('div');
+    line.className = `result-line ${rowClass}`;
+    line.innerHTML = `
+      <div class="stat" style="color:${st.color}">${st.name}</div>
+      <div class="vals">
+        <span class="side-a">${heroA.name} <span class="rr">${valA}</span></span>
+        <span class="vs-mini">VS</span>
+        <span class="side-b"><span class="rr">${valB}</span> ${heroB.name}</span>
+      </div>
+      <div class="winner-badge">${icon}</div>
+    `;
+    linesWrap.appendChild(line);
+
+    setTimeout(() => {
+      line.classList.add('show');
+      AudioFX.play(350 + i * 70, 'sine', 0.12, 0.07);
+    }, 220 + i * 250);
+  });
+
+  const aWon = winsA > winsB || (winsA === winsB && totalA >= totalB);
+  const iWon = state.mode === 'online' ? (state.myRole === 'A' ? aWon : !aWon) : aWon;
+  const titleEl = document.getElementById('result-title');
+
+  if (state.mode === 'pvp') {
+    titleEl.textContent = `ПОБЕДА: ${aWon ? state.nickA : state.nickB}!`;
+  } else {
+    titleEl.textContent = iWon ? 'ПОБЕДА!' : 'ПОРАЖЕНИЕ';
+    if (!iWon) modal.classList.add('lose');
+  }
+
+  document.getElementById('res-who-a').textContent = state.nickA;
+  document.getElementById('res-who-b').textContent = state.nickB;
+  document.getElementById('res-score-a').textContent = totalA;
+  document.getElementById('res-score-b').textContent = totalB;
+
+  setTimeout(() => {
+    ratingBlock.classList.add('show');
+    verdict.textContent = `СЧЁТ ПО КАТЕГОРИЯМ: ${winsA} : ${winsB}`;
+    verdict.classList.add('show', iWon ? 'win' : 'lose');
+    actions.classList.add('show');
+
+    if (iWon) {
+      AudioFX.win();
+      spawnConfetti();
+    }
+  }, 1650);
+}
+
+function copyRoomCode() {
+  navigator.clipboard?.writeText(currentRoomCode);
+  showToast('Код скопирован: ' + currentRoomCode);
+}
+
+function spawnConfetti() {
+  const colors = ['#ffd36a', '#57e6b5', '#8fe7ff', '#ff4eac', '#bd72ff'];
+  for (let i = 0; i < 65; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.background = colors[Math.floor(Math.random() * colors.length)];
+    c.style.animationDuration = (2 + Math.random() * 2.2) + 's';
+    c.style.animationDelay = (Math.random() * 0.5) + 's';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 4500);
+  }
+}
+</script>
+</body>
+</html>
